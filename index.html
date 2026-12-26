@@ -2005,6 +2005,10 @@ if(!HEADLESS){
     ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
   }
 
+  function poly(pts, cols){ let y0 = 1e9, y1 = -1e9; for(const q of pts){ y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    const g = ctx.createLinearGradient(0, y0, 0, y1 + 0.01); cols.forEach((c, i) => g.addColorStop(cols.length > 1 ? i / (cols.length - 1) : 0, c));
+    ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q[0], q[1])); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#1a1220'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke(); }
+  function disc(x, y, r, c){ ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
   // The FB-2969 EMBER, seen from astern: Bot 2969 rides in the canopy.
   function drawEmber(x, y, sz, roll, burner, ghost){
     ctx.save(); ctx.translate(x, y); ctx.rotate(roll); ctx.scale(sz / 64, sz / 64);
@@ -2016,20 +2020,13 @@ if(!HEADLESS){
       ctx.fillStyle = PAL.mint;   ctx.fillRect(dx - 2, 16, 4, fl * 0.7);
       if(burner){ ctx.fillStyle = PAL.amber; ctx.fillRect(dx - 3, 16 + fl * 0.5, 6, fl * 0.6); }
     }
-    // wings — amber leading edge, plum underside, dark outline
-    outlined(-40, 2, 80, 8, PAL.plum);
-    ctx.fillStyle = PAL.amber; ctx.fillRect(-40, 2, 80, 3);
-    ctx.fillStyle = PAL.deep;  ctx.fillRect(-40, 8, 80, 2);
-    // tailplanes
-    outlined(-26, -8, 12, 6, PAL.plum); outlined(14, -8, 12, 6, PAL.plum);
-    // twin fins
-    outlined(-16, -20, 5, 14, PAL.deep); outlined(11, -20, 5, 14, PAL.deep);
-    ctx.fillStyle = PAL.amber; ctx.fillRect(-16, -20, 5, 3); ctx.fillRect(11, -20, 5, 3);
-    // fuselage + nacelles
-    outlined(-17, -2, 34, 20, PAL.plum);
-    ctx.fillStyle = PAL.deep; ctx.fillRect(-17, 12, 34, 6);          // shadow tone
-    ctx.fillStyle = PAL.peach; ctx.fillRect(-15, 0, 30, 2);          // highlight tone
-    outlined(-15, 14, 9, 6, PAL.deep); outlined(6, 14, 9, 6, PAL.deep);
+    /* THE LOOK (26 Dec 2026): swept, shaded aircraft in the same boxes as the old rectangles. Drawing only. */
+    poly([[-16,-1],[-41,6],[-41,10],[-15,13]], ['#ffd79a', '#f2a03d', '#9a4d14']); poly([[16,-1],[41,6],[41,10],[15,13]], ['#ffd79a', '#f2a03d', '#9a4d14']);
+    poly([[-42,2],[-39,2],[-39,13],[-42,13]], ['#fff', '#c0392b']); poly([[42,2],[39,2],[39,13],[42,13]], ['#fff', '#c0392b']);
+    poly([[-13,-5],[-28,-8],[-28,-4],[-13,2]], ['#8b7690', '#4a3a55']); poly([[13,-5],[28,-8],[28,-4],[13,2]], ['#8b7690', '#4a3a55']);
+    poly([[-15,-3],[-20,-22],[-15,-22],[-9,-3]], ['#f2a03d', '#5b4663']); poly([[15,-3],[20,-22],[15,-22],[9,-3]], ['#f2a03d', '#5b4663']);
+    poly([[-15,-3],[15,-3],[19,8],[14,18],[-14,18],[-19,8]], ['#a996ae', '#6b5673', '#2f2338']);
+    for(const dx of [-10.5, 10.5]){ disc(dx, 15, 7, '#1a1220'); disc(dx, 15, 5.2, burner ? '#ffd98a' : '#5a6f9c'); disc(dx, 15, 2.8, burner ? '#fff' : '#bfe4ff'); }
     // canopy with the Bot
     outlined(-11, -14, 22, 14, PAL.dark);
     if(heroOk) ctx.drawImage(hero, -10, -13, 20, 12);
@@ -2040,26 +2037,19 @@ if(!HEADLESS){
   // Bogeys — bot-drones, every one ours.
   function drawBogey(b, x, y, sz){
     const t = b.t; ctx.save(); ctx.translate(x, y); ctx.scale(sz / 44, sz / 44);
+    const eyes = (y, w, c) => { ctx.fillStyle = '#1a1220'; ctx.fillRect(-w, y, w * 2, 5); ctx.fillStyle = c; ctx.fillRect(-w + 1.5, y + 1.2, 2.6, 2.6); ctx.fillRect(w - 4.1, y + 1.2, 2.6, 2.6); };
     if(t === 'drifter'){                                    // harmless striped single-burner
-      outlined(-18, -3, 36, 7, PAL.soft); ctx.fillStyle = PAL.elec; ctx.fillRect(-18, -3, 36, 2);
-      outlined(-6, -9, 12, 14, PAL.soft);
-      ctx.fillStyle = PAL.steel; ctx.fillRect(-6, 1, 12, 4);
-      ctx.fillStyle = PAL.dark;  ctx.fillRect(-4, -7, 8, 4);
-      ctx.fillStyle = PAL.amber; ctx.fillRect(-3, 5, 6, 5);
+      poly([[-5,-4],[-20,0],[-20,4],[-5,5]], ['#fff', '#9fc0f5']); poly([[5,-4],[20,0],[20,4],[5,5]], ['#fff', '#9fc0f5']);
+      poly([[-2,-6],[0,-14],[2,-6]], ['#3a6ff7', '#2a4fb0']);
+      poly([[-5,-9],[5,-9],[8,-1],[5,7],[-5,7],[-8,-1]], ['#fff', '#dfe5ef', '#8b96a8']); eyes(-6, 5, '#7fe0ff'); disc(0, 6, 3.6, '#1a1220'); disc(0, 6, 2.4, '#f2a03d');
     } else if(t === 'hauler'){                              // heavy, big under-hull, drops bombs
-      outlined(-24, -2, 48, 8, PAL.rust); ctx.fillStyle = PAL.amber; ctx.fillRect(-24, -2, 48, 2);
-      outlined(-11, -10, 22, 14, PAL.plum);
-      ctx.fillStyle = PAL.deep; ctx.fillRect(-11, 0, 22, 4);
-      outlined(-9, 4, 18, 8, PAL.deep);                     // the slung belly
-      ctx.fillStyle = PAL.red;  ctx.fillRect(-7, 6, 14, 3);
-      ctx.fillStyle = PAL.dark; ctx.fillRect(-7, -8, 14, 5);
-      ctx.fillStyle = PAL.elec; ctx.fillRect(-13, 8, 5, 4); ctx.fillRect(8, 8, 5, 4);
+      poly([[-9,-5],[-26,-1],[-26,6],[-9,6]], ['#d98a4e', '#8a4a2f', '#4d2517']); poly([[9,-5],[26,-1],[26,6],[9,6]], ['#d98a4e', '#8a4a2f', '#4d2517']);
+      poly([[-8,-11],[8,-11],[13,-2],[10,6],[-10,6],[-13,-2]], ['#a07c96', '#5f4c57', '#33262f']); eyes(-8, 7, '#ff8a5a');
+      poly([[-9,4],[9,4],[6,13],[-6,13]], ['#4a3a44', '#1f161d']); disc(0, 8, 3, '#e0503f');
+      for(const dx of [-17, 17]){ disc(dx, 5, 5, '#1a1220'); disc(dx, 5, 3.2, '#5f8dff'); }
     } else if(t === 'sliver'){                              // thin dart, weaves
-      outlined(-20, -1, 40, 4, PAL.teal);
-      outlined(-4, -12, 8, 20, PAL.mint);
-      ctx.fillStyle = PAL.teal; ctx.fillRect(-4, 2, 8, 6);
-      ctx.fillStyle = PAL.dark; ctx.fillRect(-3, -10, 6, 4);
-      ctx.fillStyle = PAL.elec; ctx.fillRect(-2, 8, 4, 5);
+      poly([[-3,-4],[-22,3],[-22,5],[-3,6]], ['#7fe8d6', '#23756a']); poly([[3,-4],[22,3],[22,5],[3,6]], ['#7fe8d6', '#23756a']);
+      poly([[0,-14],[5,-3],[4,9],[-4,9],[-5,-3]], ['#e3fff8', '#7fe0cc', '#2f8f80']); eyes(-5, 4.4, '#ffe28a'); disc(0, 9, 2.8, '#5f8dff');
     } else {                                                // rotor — chopper on the screen edge
       outlined(-9, -4, 18, 12, PAL.steel);
       ctx.fillStyle = PAL.deep; ctx.fillRect(-9, 4, 18, 4);
@@ -2106,10 +2096,9 @@ if(!HEADLESS){
     const k = p.k;
     if(o.kind === 'pillar'){
       const w = o.w * k * 2, h = o.h * k * 2.4;
-      ctx.fillStyle = PAL.deep;  ctx.fillRect(p.x - w / 2 - 1, p.y - h, w + 2, h + 2);
-      ctx.fillStyle = '#6b5a4a'; ctx.fillRect(p.x - w / 2, p.y - h, w, h);
-      ctx.fillStyle = '#8a7460'; ctx.fillRect(p.x - w / 2, p.y - h, w * 0.4, h);
-      ctx.fillStyle = '#4a3c33'; ctx.fillRect(p.x + w * 0.2, p.y - h, w * 0.3, h);
+      const x0 = p.x - w / 2, y0 = p.y - h;
+      poly([[x0 + w * .12, y0], [x0 + w * .8, y0 + h * .02], [x0 + w, p.y], [x0, p.y]], ['#b89a7c', '#7d6652', '#43352b']);
+      ctx.fillStyle = 'rgba(255,236,205,.28)'; ctx.fillRect(x0 + w * .16, y0 + h * .02, w * .16, h * .95); ctx.fillStyle = 'rgba(20,12,16,.3)'; for(let q = 1; q < 5; q++) ctx.fillRect(x0 + w * .08, y0 + h * q / 5, w * .84, Math.max(1, h * .012));
     } else if(o.kind === 'antenna'){
       const w = Math.max(2, o.w * k), h = o.h * k * 2.2;
       ctx.fillStyle = PAL.deep;  ctx.fillRect(p.x - w / 2 - 1, p.y - h / 2 - 1, w + 2, h + 2);
